@@ -26,6 +26,18 @@ const logger = {
   },
 };
 
+function hostOk() {
+  var m = document.getElementById("msgs") || document.getElementById("msg");
+  if (m) m.innerHTML = "GoldHEN Loaded Press (PS) to EXIT...";
+  m.style.color = "yellow";
+}
+
+function hostAlready() {
+  var m = document.getElementById("msgs") || document.getElementById("msg");
+  if (m) m.innerHTML = "GoldHEN is Already Loaded  Press (PS) to EXIT...";
+  m.style.color = "yellow";
+}
+
 window.onerror = function (message, source, line, column, error) {
   let msg = message;
 

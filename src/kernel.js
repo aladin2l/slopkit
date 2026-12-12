@@ -642,39 +642,35 @@ function jailbreak() {
 async function kernel_main() {
   logger.info('===KERNEL===');
 
-  // Check the current WebKit process credentials before starting the exploit.
-  // FreeBSD syscall 24 (0x18) is getuid().
-  let currentUid = -1;
   try {
-    currentUid = fn.getuid.invoke();
-  } catch (error) {
-    logger.debug(`getuid check failed; continuing normal exploit flow: ${error.message || error}`);
-  }
+    // Already jailbroken? (kernel still patched after prior success)
+    try {
+      const su = fn.setuid.invoke(0);
+      if (su === 0) {
+        logger.info('Already jailbroken -- skip exploit');
+        if (typeof hostAlready === 'function') hostAlready();
+        return;
+      }
+    } catch (eProbe) {}
 
-  if (currentUid === 0) {
-    logger.info('System is already jailbroken (uid 0). Skipping kernel exploit.');
+    await exploit();
+
+    find_all_proc();
+
+  // Avoid reapplying if already done
+    if (fn.setuid.invoke(0) === -1) {
+      jailbreak();
+notify('Jailbroken !! By Aladin F. Toel');
+      await post_jailbreak();
+    }
+
     logger.info('===END===');
-    return;
+    if (typeof hostOk === 'function') hostOk();
+  } catch (e) {
+    logger.error((e && e.message) || String(e));
+    if (typeof hostFail === 'function') hostFail();
+    throw e;
   }
-
-  logger.info(`Current UID is ${currentUid}. Starting kernel exploit.`);
-  await exploit();
-
-  find_all_proc();
-
-  // Keep the original post-exploit privilege check and jailbreak path unchanged.
-  if (fn.setuid.invoke(0) === -1) {
-    jailbreak();
-	
-	
-
-    notify('Jailbroken !! By Aladin F. Toel');
-
-    await post_jailbreak();
-  }
-msgs.innerHTML = "GoldHEN Loaded Press (PS) to EXIT...";
-	msgs.style.color = "yellow";
-  logger.info('===END===');
 }
 //#endregion
 //#region Structs
